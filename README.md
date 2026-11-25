@@ -134,6 +134,7 @@ Hooks are scripts Claude Code runs on session events. Each one lives in `hooks/<
 | Hook | Event | Description |
 |------|-------|-------------|
 | [`log-edits`](./hooks/log-edits/README.md) | `PostToolUse` (`Edit\|Write\|NotebookEdit`) | Logs every file Claude writes and snapshots its previous content, for the toolbox's [`x claude edits`](https://github.com/LionelPinheiroDuarte/toolbox/tree/main/x/commands/claude) tmux popup (list, diff, vimdiff) |
+| [`track-tests`](./hooks/track-tests/README.md) | `PreToolUse` (`Bash`) | Puts `x tests track --` in front of Claude's test commands (Jest, pytest, Maestro, Playwright), so the toolbox's [`x tests`](https://github.com/LionelPinheiroDuarte/toolbox/tree/main/x/commands/tests) records them |
 
 ## Tools
 
