@@ -1,1 +1,4 @@
 *.swp
+
+# skills synced from claude.ai into ~/.claude/skills (symlinked here): never commit
+skills/synced/
