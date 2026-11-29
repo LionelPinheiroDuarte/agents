@@ -48,7 +48,7 @@ When every reviewer has answered (a reviewer that failed or answered outside the
 
 1. Merge duplicates (same file, same cause); keep the list of reviewers per finding.
 2. For each blocking and should finding, read the cited code in the worktree and mark it `confirmed`, `rejected — <reason>` or `for the user — <the decision>`. Check `rejected` against the brief's « (user, date) » decisions: a decided point is not a finding.
-3. Stacked branches above this one: for **every** finding, low ones included, `git show <tip>:<path>` to say whether it is still there. A finding already fixed at the tip leaves the batch (first Hub swarm: a low finding sent to a fix worker had been fixed by a `/simplify` pass above).
+3. Stacked branches above this one: for **every** finding, low ones included, `git show <tip>:<path>` to say whether it is still there. A finding already fixed at the tip leaves the batch (first Hub swarm: a low finding sent to a fix worker had been fixed by a `/simplify` pass above). Compare the code's behaviour at the tip, not an exact string: a `grep -c` of a quoted line returns 0 for a shell-escaping slip and reads as « fixed » (second Hub swarm).
 4. Count, per reviewer: `raw`, `confirmed`, `known`, `unique`, `rejected` (definitions in `review-swarm.md`, « Records »), with its `subagent_tokens` and duration from its completion notice.
 
 ## 5. Report
