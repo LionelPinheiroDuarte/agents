@@ -48,7 +48,7 @@ Launch the first agent of every unit in one message; a behaviour unit's GREEN wo
 - the environment set-up the checks need (`uv sync`, `npm ci`…), and the check to pass before the last commit: the project's `proj-check --related`, or the test files of the unit
 - for a GREEN worker: « Don't modify any test file. If a test looks wrong, stop and report it. »
 - « Run the full suite once, on your last commit, not before a split into several commits. »
-- « Run every command in the foreground. The Bash tool's default timeout is 120 s and a longer command moves to the background on its own: pass an explicit timeout of 600000 ms on any test run, and never start a second run of the same command. Leave no background job when you report. » (Hub, 2026-11-29: a full suite went to the background at 120 s and a worker started it twice)
+- « Run every command in the foreground. The Bash tool's default timeout is 120 s and a longer command moves to the background on its own: pass an explicit timeout of 600000 ms on any test run, and never start a second run of the same command: if the tool still moves it to the background (seen at 180 s with the timeout set), wait for it to finish. Leave no background job when you report. » (Hub, 2026-11-29: a full suite went to the background at 120 s and a worker started it twice)
 - « End with: the commits (hash, message), the check's last lines, anything left undone and why, and every change beyond the items (a docstring reworded, a test split): the lead checks each one. »
 
 ## 5. Integrate

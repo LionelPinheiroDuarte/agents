@@ -4,14 +4,18 @@ Phase: 4 Features (the agents, skills, hooks and framework are in use across pro
 
 ## Now
 
-**Collect the data the swarm's cost choices need.** The next two review swarms (on Hub, then another project) run with the records of `framework/review-swarm.md` (« Records »), so `swarm-stats` has three runs to compare reviewers on. On one of them, also run the lone `test-auditor` on the same branch: the sequential baseline the swarm's cost is still missing. No change to the review swarm until then.
+**Roster by diff** (Next 2 below, moved up 2026-11-29 after three Hub runs and a sequential baseline). The data (`swarm-stats ~/repos/github/hub`):
+- the swarm costs about 3× the lone `test-auditor` for the same wall time (05b: 221k against 70k tokens, both about 2 min);
+- the lone `test-auditor` and the swarm's tests lens covered the same ground, the baseline even 2 findings more; every code and security finding of the three runs came from the other lenses (L7, C, 06c's G5 bypass, 05b's `reindexed_rows`);
+- `fastapi` found 1 unique finding in 3 runs and nothing on the two route-free branches.
+So the swarm is worth its cost by its other lenses, and the cheapest saving is not launching a lens the diff gives nothing to. Lens exclusions (Next 3) wait: on 05b the only overlap was on the one should, a reason to keep some.
 
 ## Next
 
 Ordered by value and delivery cost (framework README, « Order of the features »). All four are changes to `skills/review-swarm` and the projects' rosters: each is tried on one swarm and measured against the records before it stays.
 
 1. **Review pack**: the lead writes one file per swarm with the diff, the brief, the relevant `CLAUDE.md` sections and the list of changed files, and every reviewer starts from it instead of exploring the repo again (first Hub swarm: five reviewers each re-read the same `CLAUDE.md`, brief and diff). Facts only, never the lead's opinion, so the reviewers stay independent. Measure: tokens per reviewer before and after, same kind of branch. — `[docs]` · `manual` — after: Now
-2. **Roster by diff**: a « when » column in each project's « Review swarm » table (`python-expert` when `src/**/*.py` changes, `fastapi-expert` when a route, dependency or handler changes, security when a *Threats* row, auth or personal data is touched, `test-auditor` always); the skill launches only the rows that match. A `dashboard/`-only branch then runs neither Python reviewer. Measure: reviewers launched per swarm, and no confirmed finding lost on a branch where a row was skipped. — `[docs]` · `manual` — after: Now
+2. **Roster by diff** (now in *Now*): a « when » column in each project's « Review swarm » table (`python-expert` when `src/**/*.py` changes, `fastapi-expert` when a route, dependency or handler changes, security when a *Threats* row, auth or personal data is touched, `test-auditor` always); the skill launches only the rows that match. A `dashboard/`-only branch then runs neither Python reviewer. Measure: reviewers launched per swarm, and no confirmed finding lost on a branch where a row was skipped. — `[docs]` · `manual` — after: Now
 3. **Lens exclusions**: each lens says what is not its own (« the HTTP contract is api's; security is security's »), to cut the triple reports seen on Hub (python, fastapi and api all found A and D). Overlap stays on purpose where it reassures (security). Measure: `known` + duplicates per swarm, and `unique` must not drop. — `[docs]` · `manual` — after: Now
 4. **Model per role**: a light model for the mechanical lenses (`test-auditor` already runs on haiku), a strong one for judgement (security, the lead). Measure: tokens and cost per swarm, and confirmed findings per lens against its earlier runs. — `[docs]` · `manual` — after: 1, 2, 3 (change one variable at a time)
 
@@ -24,4 +28,4 @@ Ordered by value and delivery cost (framework README, « Order of the features �
 
 ## Waiting on
 
-- Three review swarms of records — the next features of Hub and another project — since 2026-11-29
+- nothing
