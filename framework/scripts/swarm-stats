@@ -27,6 +27,7 @@ AGENT_RUN = {"subagent": str, "tokens": int, "seconds": int}
 REVIEW = {"raw": int, "confirmed": int, "known": int, "unique": int, "rejected": int}
 FIX = {"unit": str, "outcome": str}
 SUMMARY = {"wall_seconds": int, "conflicts": int}
+OPTIONAL_LISTS = {"skipped"}
 KINDS = {"review": {"review", "summary"}, "fix": {"plan", "build", "audit", "summary"}}
 OUTCOMES = {"done", "kept", "dropped", "partial"}
 
@@ -50,6 +51,10 @@ def check(record, where):
         return [f"{where}: phase {record['phase']!r} not allowed for {record['kind']}"]
     if record["phase"] == "summary":
         need(SUMMARY)
+        for name in OPTIONAL_LISTS & record.keys():
+            value = record[name]
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                errors.append(f"{where}: {name} is not a list of strings")
         return errors
     need(AGENT_RUN)
     if record["phase"] == "review":
@@ -124,6 +129,8 @@ def report(records):
             line += f", {done}/{len(units)} units done"
         if summary:
             line += f", {summary['conflicts']} merge conflicts"
+            if summary.get("skipped"):
+                line += f", skipped: {', '.join(summary['skipped'])}"
         out.append(line)
 
     reviews = sorted((r for r in records if r["phase"] == "review"), key=lambda r: r["date"])

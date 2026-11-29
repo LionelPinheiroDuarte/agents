@@ -27,13 +27,23 @@ Each project lists its reviewers in its `CLAUDE.md`, section « Review swarm »:
 
 The lens is what makes the swarm work: a reviewer reports **only inside its lens**. Without it, five agents report the same five obvious things.
 
+### Roster by diff
+
+A lens the diff gives nothing to costs a full context for an empty report (Hub: `fastapi-expert` on two branches with no route, about 23k tokens each). So each row has a *When*: `always`, or the paths that concern it, in backticks, matched against every file the branch changes (`fnmatch`: `*` also crosses `/`). [`swarm-roster <base> <branch>`](./scripts/swarm-roster) reads the table and prints `launch` or `skip` per row with the reason; the lead launches what it says.
+
+- A row with no *When*, or a table without the column, always launches: a skip is never an accident.
+- `test-auditor` and the security lens stay `always` unless the project decides otherwise: they found something on every Hub run.
+- The skipped rows go into the swarm's `summary` record (`skipped`), so a skip that cost a finding can be traced later.
+- `swarm-roster` fails (no section, git error) → launch the whole roster and say why.
+- The user may ask for the whole roster on one branch: the lead then launches every row and notes it.
+
 Default roster, for a project with no section:
 
-| Reviewer | Lens |
-|---|---|
-| `test-auditor` | its own steps: the branch's test history |
-| `general-purpose` as *correctness* | behaviour of the diff against the brief's flows, states and acceptance rows; error paths |
-| `general-purpose` as *security* | the brief's *Threats* rows and the project's security rules, each checked in the diff |
+| Reviewer | Lens | When |
+|---|---|---|
+| `test-auditor` | its own steps: the branch's test history | always |
+| `general-purpose` as *correctness* | behaviour of the diff against the brief's flows, states and acceptance rows; error paths | always |
+| `general-purpose` as *security* | the brief's *Threats* rows and the project's security rules, each checked in the diff | always |
 
 ## The findings contract
 
@@ -90,6 +100,7 @@ Every swarm leaves one JSON line per agent run, plus one `summary` line, in the 
 | `raw`, `confirmed`, `known`, `unique`, `rejected` | `review` | `raw`: findings reported (not « none »); `confirmed`: kept after the lead's check, any severity; `known`: confirmed but already recorded (roadmap, an earlier review) or already fixed at the stack tip; `unique`: confirmed, not known, found by no other reviewer; `rejected`: by the lead's check |
 | `unit`, `outcome` | `plan`, `build` | `outcome`: `done`, `kept` (closed as is after the plan), `dropped` (declined at the gate), `partial` |
 | `wall_seconds`, `conflicts` | `summary` | wall time from launch to the last report (review) or from build to integration (fix); merge conflicts |
+| `skipped` | `summary`, optional | the roster rows `swarm-roster` skipped (review) |
 | `note` | optional | one line the numbers can't say (« the only lens that saw L7 »): read before trimming a reviewer |
 
 ## Costs

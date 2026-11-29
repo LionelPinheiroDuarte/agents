@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""swarm-roster: which reviewers of a review swarm the diff concerns.
+
+Usage: swarm-roster [--repo DIR] <base> <branch>
+
+Reads the « Review swarm » table of the repo's CLAUDE.md (columns Reviewer, Lens,
+When) and the files changed between <base> and <branch>, then prints one line
+per reviewer:
+
+    launch  <reviewer>  <why: always, or the first changed file that matched>
+    skip    <reviewer>  <why: no changed file matches its When>
+
+When: `always`, or patterns in backticks separated by commas, matched against
+each changed path with fnmatch (`*` also crosses `/`, so `src/**/*.py` matches
+`src/hub/cli.py`). A table without a When column, or an empty cell, launches the
+reviewer (never skip by accident). Exit 1 on a missing section or a git error:
+the lead then launches the whole roster (framework/review-swarm.md, « Roster
+by diff »).
+
+Pure stdlib.
+"""
+import fnmatch
+import os
+import re
+import subprocess
+import sys
+
+
+def roster(claude_md):
+    """[(reviewer, when or None)] from the « Review swarm » table."""
+    lines = claude_md.splitlines()
+    try:
+        start = next(i for i, l in enumerate(lines) if re.match(r"^##\s+Review swarm\s*$", l))
+    except StopIteration:
+        raise ValueError("no « ## Review swarm » section") from None
+    rows, header = [], None
+    for line in lines[start + 1:]:
+        if line.startswith("## "):
+            break
+        if not line.startswith("|"):
+            if header is not None and rows:
+                break
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = [c.lower() for c in cells]
+            continue
+        if all(set(c) <= set("-: ") for c in cells):
+            continue
+        row = dict(zip(header, cells))
+        rows.append((row.get("reviewer", cells[0]), row.get("when")))
+    if not rows:
+        raise ValueError("the « Review swarm » section has no table")
+    return rows
+
+
+def patterns(when):
+    """None means always."""
+    if when is None or not when.strip() or when.strip().strip("`").lower() == "always":
+        return None
+    found = re.findall(r"`([^`]+)`", when)
+    return found or [p.strip() for p in when.split(",") if p.strip()]
+
+
+def decide(rows, changed):
+    out = []
+    for reviewer, when in rows:
+        globs = patterns(when)
+        if globs is None:
+            out.append(("launch", reviewer, "always" if when else "no When given"))
+            continue
+        hit = next((f for f in changed if any(fnmatch.fnmatchcase(f, g) for g in globs)), None)
+        if hit:
+            out.append(("launch", reviewer, hit))
+        else:
+            out.append(("skip", reviewer, "no changed file matches " + ", ".join(globs)))
+    return out
+
+
+def changed_files(repo, base, branch):
+    done = subprocess.run(
+        ["git", "-C", repo, "diff", "--name-only", f"{base}..{branch}"],
+        capture_output=True, text=True, check=False,
+    )
+    if done.returncode != 0:
+        raise ValueError(done.stderr.strip() or "git diff failed")
+    return [f for f in done.stdout.splitlines() if f]
+
+
+def main(argv):
+    repo = "."
+    if argv[:1] == ["--repo"] and len(argv) >= 2:
+        repo, argv = argv[1], argv[2:]
+    if len(argv) != 2:
+        print("usage: swarm-roster [--repo DIR] <base> <branch>", file=sys.stderr)
+        return 2
+    try:
+        with open(os.path.join(repo, "CLAUDE.md"), encoding="utf-8") as f:
+            rows = roster(f.read())
+        changed = changed_files(repo, *argv)
+    except (OSError, ValueError) as exc:
+        print(f"swarm-roster: {exc}", file=sys.stderr)
+        return 1
+    for decision, reviewer, why in decide(rows, changed):
+        print(f"{decision}\t{reviewer}\t{why}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
