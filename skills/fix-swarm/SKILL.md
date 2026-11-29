@@ -47,11 +47,12 @@ Launch the first agent of every unit in one message; a behaviour unit's GREEN wo
 - the project's `CLAUDE.md` path (conventions, commit style) and `testing.md`
 - the environment set-up the checks need (`uv sync`, `npm ci`…), and the check to pass before the last commit: the project's `proj-check --related`, or the test files of the unit
 - for a GREEN worker: « Don't modify any test file. If a test looks wrong, stop and report it. »
-- « End with: the commits (hash, message), the check's last lines, anything left undone and why. »
+- « Run the full suite once, on your last commit, not before a split into several commits. »
+- « End with: the commits (hash, message), the check's last lines, anything left undone and why, and every change beyond the items (a docstring reworded, a test split): the lead checks each one. »
 
 ## 5. Integrate
 
-In the main working tree, on the base branch, in an order where each unit's prerequisites come first (code before the tests that rely on it):
+In the main working tree, on the base branch, in an order where each unit's prerequisites come first (code before the tests that rely on it). Don't wait for the whole wave: a unit with no prerequisite is merged as soon as it reports, so the integration overlaps the slowest unit.
 
 1. `git merge --no-ff swarm/<unit> -m "merge(<unit>): <summary>"` (or cherry-pick when the project forbids merge commits on work branches; say which). A conflict means the ownership was wrong: resolve it, and note it for the next split.
 2. After each merge: the unit's tests (`proj-check --related`). After the last: the full `proj-check`, then `check-tdd-commits.sh <base before>..HEAD` and the `test-auditor` on the same range.

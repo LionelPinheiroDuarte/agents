@@ -33,7 +33,8 @@ Launch **all the reviewers in one message**, one Agent call each, so they run in
 
 - the worktree path, the base, the branch, the commit, the brief's path
 - its lens, copied from the roster, and: « Report only inside this lens. »
-- « Read-only: don't modify files, don't commit, don't run anything that writes outside the worktree. Diff: `git -C <wt> diff <base>..HEAD`. »
+- « Read-only: don't create, modify or delete any file, even a throwaway test, don't commit. To check a behaviour at run time, use a one-off `uv run python -c` / REPL against the code, never a file. Diff: `git -C <wt> diff <base>..HEAD`. »
+- « The checks already ran on this commit (<result>): don't re-run the full suite; run only the tests your lens needs. »
 - the project's `CLAUDE.md` path, and the files its lens needs (threat model, `openapi.json`, `testing.md`…)
 - the findings contract of `review-swarm.md`, copied verbatim, with: « At most ten findings, most severe first. No finding → `none`, and each point of your lens you checked in one line. »
 
@@ -45,7 +46,7 @@ When every reviewer has answered (a reviewer that failed or answered outside the
 
 1. Merge duplicates (same file, same cause); keep the list of reviewers per finding.
 2. For each blocking and should finding, read the cited code in the worktree and mark it `confirmed`, `rejected — <reason>` or `for the user — <the decision>`. Check `rejected` against the brief's « (user, date) » decisions: a decided point is not a finding.
-3. Stacked branches above this one: for each confirmed finding, `git show <tip>:<path>` to say whether it is still there.
+3. Stacked branches above this one: for **every** finding, low ones included, `git show <tip>:<path>` to say whether it is still there. A finding already fixed at the tip leaves the batch (first Hub swarm: a low finding sent to a fix worker had been fixed by a `/simplify` pass above).
 4. Count: reviewers, findings per severity before and after the check, duration, and the subagents' tokens if their results report them.
 
 ## 5. Report
