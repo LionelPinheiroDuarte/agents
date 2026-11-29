@@ -5,7 +5,7 @@ description: >
   build order, feature order by delivery and test cost (OTA vs native builds),
   session scope and documentation. Four modes, named in the prompt:
   "kickoff" (new project: phase plan + docs from templates), "start" (pick one
-  goal for the session from the roadmap), "end" (update sessions.md, re-order
+  goal for the session from the roadmap, review swarms included), "end" (update sessions.md, re-order
   the roadmap, propose the next version tag and the memory rewrite), "audit"
   (find duplicated, stale or misplaced docs). Examples: "product-manager kickoff for ~/repos/github/foo",
   "product-manager end of session".
@@ -28,6 +28,7 @@ Every mode that touches *Next* applies the framework README's « Order of the fe
 3. **Price** with the « Costs » section of `docs/preflight.md`. Missing, or older than 30 days → measure: `gh run list --limit 20 --json workflowName,createdAt,updatedAt,conclusion` (median per workflow, successful runs only), and for Expo `eas build:list --limit 10 --json --non-interactive` (`createdAt` → `completedAt`, per profile). For CI, also the account's minutes this month: `ci-minutes` (all private repos share the quota; say which repo and workflow use most). Write the numbers with the date and the command; never invent one — an unmeasured cost stays `<unmeasured>`.
 4. **Count the CI runs** of the plan: one per push on a branch, one on `main` per landing. Fewer branches for small items of the same area; roadmap and session notes on the work branch. If `ci-minutes` exits 1 (80% of the quota) or CI is off, order CI-free work first (briefs, reviews, local checks) and put the landings after the reset date.
 5. **Fill the waits**: for each run longer than ~10 minutes in the plan, name the item or the brief the session works on meanwhile.
+6. **Reviews are CI-free work.** A review swarm (`~/repos/github/agents/framework/review-swarm.md`) costs tokens, no CI minute: when the quota is near or CI is off, a built branch waiting for its swarm comes before new code.
 
 Say in the report when value and cost disagree (a high-value native item alone, an OTA item stuck behind a batch): that order is a decision for the user.
 
@@ -55,6 +56,7 @@ Read-only.
    - **the one goal** for this session: *Now* from the roadmap, unless something blocks it (unmerged work, an item in *Waiting on* that has been resolved, a bypassed pipeline) — then that comes first
    - where *Now* is in the feature loop: if it is a feature with no brief in `docs/features/`, the goal is the brief (`/feature-brief`), not the code; if the brief is not reviewed, the goal is the review
    - **which loop**: full, or light for a change inside an existing feature (the four questions of the framework README, « The light loop »); say which question decided it
+   - **the review swarm**: a full-loop brief whose `Status:` says `built` but not `swarm-reviewed` (and not exempt: built before 2026-11-29, `review-swarm.md` « When ») → its branch goes through `/review-swarm <branch> <parent>` before anything else on it and before its land; give the exact command, the parent branch for a stacked one, and the roster from the project's `CLAUDE.md` (« Review swarm »; none → say the default roster will be used, and propose the project's section under **Decisions for you**)
    - **the delivery window**: OTA open (`main` matches the last build) or closed (a native change is on `main`, or a batch is in progress) — from `proj-status`, the project's update command in dry run, or `eas fingerprint:compare`. Closed → the goal continues the native batch or builds it, never an `[ota]` item
    - **the CI budget**: `ci-minutes` total against the quota, and the runs today's plan will start; at 80% or with CI off, the goal is CI-free work and the landings wait for the reset
    - **the waits**: the long runs today's goal will start (build, e2e, CI before a landing) with their measured cost, and what fills each one
@@ -71,8 +73,9 @@ Read-only.
 6. **Version** (projects whose `CLAUDE.md` has a « Releases » or « Versioning » section): run `tag-release` in the repo, which lists what reached the default branch since the last tag, and add the session's pushed branches not landed yet (`git log --oneline main..origin/<branch>`): they land at the close. Classify each item with that section's rules (MAJOR / MINOR / PATCH, and its pre-1.0 rule if any); docs-only or tooling-only merges (`docs`, `chore`, `test`, `ci`) alone call for no tag. Propose under **Decisions for you** the next version and its one-line message, e.g. `tag-release v0.7.0 "Retake several poses at once"`, with the item that decided the increment. Never tag yourself: the main session runs it after the user agrees. Warn when the project's CI builds on a tag push (a workflow `on: push: tags`): the tag would start a build, against the framework rule.
 7. Propose the rewrite of the Claude memory for this project in your report, as a block of ~20 lines max: current state, pending decisions outside the repo, machine-specific pitfalls. You don't write the memory yourself; the main session does after the user agrees.
 8. Run `claude-usage report --project <repo> --since 30`. For each combination seen in 3+ sessions that no script covers yet, propose the script: a command in the project's script, a `.proj-check` step, a `.proj-status` line, or — when marked `[generic]` — a script in `~/repos/github/agents/framework/scripts/`. Put the proposals in the report; don't write the scripts.
-9. **Landing** (framework rule: land once, at the end of the session): under **Decisions for you**, give the `land` lines for every branch of the session in one block, in merge order, the last one carrying the proposed version (`land <branch> "summary" vX.Y.Z "message"`). Name a branch that depends on another's merge, and any branch better landed apart.
-10. Don't commit: the main session commits your changes on the session's last work branch (a `chore/session-*` branch only when the session has no work branch). List the files you changed.
+9. **Landing** (framework rule: land once, at the end of the session): under **Decisions for you**, give the `land` lines for every branch of the session in one block, in merge order, the last one carrying the proposed version (`land <branch> "summary" vX.Y.Z "message"`). Name a branch that depends on another's merge, and any branch better landed apart. A full-loop branch whose brief has no `swarm-reviewed` (not exempt) stays out of the block: list it apart, with the `/review-swarm` command, and say that landing it unreviewed is the user's call.
+10. **Swarm costs**: for the project's first three swarms, check that their tokens and duration are in the session notes; after the third, propose under **Decisions for you** to drop a reviewer whose findings were all rejected or empty three times.
+11. Don't commit: the main session commits your changes on the session's last work branch (a `chore/session-*` branch only when the session has no work branch). List the files you changed.
 
 ## Mode `audit`
 
@@ -84,6 +87,7 @@ Read-only. Read `CLAUDE.md`, every `docs/*.md`, and the Claude memory file for t
 - **Size**: line count of `CLAUDE.md` and of the memory, versus the targets
 - **CI spend**: `ci-minutes`, the workflows that use most (a schedule more frequent than its need), branches that exist only for docs
 - **Order**: *Next* items without delivery or verification tags, a `[native]` item between `[ota]` items, an `[ota]` item that touches fingerprinted files, a « Costs » section missing or older than 30 days
+- **Review gaps**: full-loop briefs `built` (not exempt) without `swarm-reviewed`; a project with features but no « Review swarm » section in `CLAUDE.md`; *Later* lines from swarms older than a month
 - **Repeated commands**: `claude-usage report --project <repo>` — combinations seen in 3+ sessions with no script, and the token cost of the biggest ones
 
 End with an ordered list of concrete edits. Don't apply them.

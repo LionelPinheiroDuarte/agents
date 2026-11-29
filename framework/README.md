@@ -2,7 +2,7 @@
 
 How I build a project with Claude Code.
 
-The [`product-manager`](../claude/project/product-manager.md) agent applies this framework; the [`feature-brief`](../skills/feature-brief/SKILL.md) skill and the [`ux-reviewer`](../claude/frontend/ux-reviewer.md) agent prepare each feature; the [`test-writer`](../claude/testing/test-writer.md) and [`test-auditor`](../claude/testing/test-auditor.md) agents keep the tests honest ([`testing.md`](./testing.md)); the [`preflight`](../skills/preflight/SKILL.md) skill guards the expensive runs.
+The [`product-manager`](../claude/project/product-manager.md) agent applies this framework; the [`feature-brief`](../skills/feature-brief/SKILL.md) skill and the [`ux-reviewer`](../claude/frontend/ux-reviewer.md) agent prepare each feature; the [`test-writer`](../claude/testing/test-writer.md) and [`test-auditor`](../claude/testing/test-auditor.md) agents keep the tests honest ([`testing.md`](./testing.md)); the [`review-swarm`](../skills/review-swarm/SKILL.md) skill reviews a built branch with several agents in parallel ([`review-swarm.md`](./review-swarm.md)); the [`preflight`](../skills/preflight/SKILL.md) skill guards the expensive runs.
 
 ## 1. Build order: walking skeleton first
 
@@ -34,7 +34,7 @@ Each feature goes through the same loop. The brief is written before any code, s
 1. **Brief** — `/feature-brief <idea>`: interview, then `docs/features/<NN>-<slug>.md` (flows, states of every screen, motion, UX decisions, accessibility, design prompt, acceptance checklist). The brief's copy is asserted literally by the tests: write it with the app's typography (apostrophes, quotes, spaces) and check negative assertions against it (a « no Restore button » test must not match a benefit that says « to restore »).
 2. **Review** — `ux-reviewer` agent on the brief (it does not reopen the user's « (user, date) » decisions); Claude settles what the repo answers and asks the user only what stays open (`feature-brief`, « After the review »); update the brief
 3. **Design** — paste the brief's design prompt into Claude Design with the design system; store the mock-ups (or their link) next to the brief, status `designed`. Skipped when the design system's mock-ups already cover the screens: the brief says so and settles the deltas in text
-4. **Build** — one branch, TDD per [`testing.md`](./testing.md), one slice (a screen or a group of screens) at a time: the `test-writer` agent writes the slice's RED tests from the acceptance checklist and the brief's Contract, the session writes its GREEN without touching them, then the next slice; then REFACTOR (`/simplify` on the branch diff); before the merge to `main`, `scripts/check-tdd-commits.sh` and the `test-auditor` agent
+4. **Build** — one branch, TDD per [`testing.md`](./testing.md), one slice (a screen or a group of screens) at a time: the `test-writer` agent writes the slice's RED tests from the acceptance checklist and the brief's Contract, the session writes its GREEN without touching them, then the next slice; then REFACTOR (`/simplify` on the branch diff); before the merge to `main`, `scripts/check-tdd-commits.sh`, then the review swarm (`/review-swarm <branch> [parent]`, [`review-swarm.md`](./review-swarm.md)): the project's reviewers in parallel, `test-auditor` among them; its findings settled with the user, the brief's status gains `swarm-reviewed`
 5. **Verify** — on the real target (phone, browsers, terminal…), status `built`: the project's end-to-end command runs **every** flow (the new feature's `[e2e]` rows, and the earlier features as a regression check), then Claude walks the `[manual]` rows. The flows cover what the test runner cannot see: keyboard open, large text, navigation bar variants, slow network; the user judges only what needs a hand or an eye (gesture feel, sound). A flow is checked once to fail when its row breaks (undo the fix, run it, restore)
 
 ### The light loop: a change to an existing feature
@@ -52,7 +52,7 @@ The full loop costs a dozen agent runs and several user decisions. For a change 
 
 1. **Change note** — `docs/features/<NN><letter>-<slug>.md` from [`templates/feature-change.md`](./templates/feature-change.md), written with the user in a short interview (3–5 questions): what changes, the states that change (only those), **the existing assertions it changes, quoted, approved by the user before any code**, the acceptance rows. The parent brief gets a « Changed by » line.
 2. **Build** — same TDD as the full loop: `test-writer` from the note's rows (RED), GREEN, REFACTOR only if the diff calls for it; the approved assertion changes go in their own `test:` commit before the GREEN.
-3. **Check** — `check-tdd-commits.sh` always; the `test-auditor` only when an assertion changed or a test was deleted.
+3. **Check** — `check-tdd-commits.sh` always; the `test-auditor` only when an assertion changed or a test was deleted; no review swarm, only its security reviewer when the note touches a *Threats* row or a security rule.
 4. **Verify** — the note's rows on the real target, nothing else.
 
 Dropped: `ux-reviewer` (unless the note changes a flow), the design pass, the full acceptance pass. If the interview finds a new screen or state, stop and switch to the full loop: the note becomes the start of a brief.
