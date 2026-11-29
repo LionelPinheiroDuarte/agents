@@ -100,5 +100,4 @@ The first comparison still to make: one review done by the lone `test-auditor` a
 
 ## Later
 
-- A **challenge round**: each confirmed blocking finding sent to a second reviewer whose only job is to refute it, before the lead checks it. Worth it only if the lead's check turns out to reject many findings.
-- An **agent team** for reviews that need to talk (a reviewer asking another to check a lead), if the experimental teams feature stabilises.
+Planned changes to the swarms are in [`docs/roadmap.md`](../docs/roadmap.md).
