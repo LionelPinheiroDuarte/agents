@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""swarm-pack: the review pack, one file of facts every reviewer of a swarm starts from.
+
+Usage: swarm-pack [--repo DIR] [--brief PATH] [--context N | --function] --out FILE <base> <branch>
+
+Writes, in this order:
+- the header: repo, base, branch, reviewed commit
+- the changed files (`git diff --stat`)
+- the diff, with N lines of context around each hunk (--context N, default 10), or each
+  hunk with its whole enclosing function (--function; avoid it on shell scripts, whose
+  top-level code makes git take most of the file)
+- the brief, whole (--brief, a path in the repo), as it is in <branch>
+- the CLAUDE.md sections the project names on a `Pack sections:` line of its
+  « Review swarm » section (comma-separated `##` headings), else the whole CLAUDE.md,
+  also as it is in <branch>: never the working tree, which may be ahead of the reviewed
+  commit (a later brief line once told a reviewer a gap was already specified)
+
+Facts only: nothing the lead thinks goes in, so the reviewers stay independent
+(framework/review-swarm.md, « Review pack »). Prints the pack's size; above
+LARGE bytes it warns on stderr (the lead may split the swarm by slice). Exit 1 on
+a git error or a missing brief.
+
+Pure stdlib.
+"""
+import os
+import re
+import subprocess
+import sys
+
+LARGE = 200_000
+CONTEXT = 10
+
+
+def git(repo, *args):
+    done = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
+                          check=False)
+    if done.returncode != 0:
+        raise ValueError(done.stderr.strip() or f"git {' '.join(args)} failed")
+    return done.stdout
+
+
+def sections(claude_md):
+    """{heading: text} for every `## ` section, in order."""
+    found, current, lines = {}, None, []
+    for line in claude_md.splitlines():
+        if line.startswith("## "):
+            if current is not None:
+                found[current] = "\n".join(lines).rstrip() + "\n"
+            current, lines = line[3:].strip(), [line]
+        elif current is not None:
+            lines.append(line)
+    if current is not None:
+        found[current] = "\n".join(lines).rstrip() + "\n"
+    return found
+
+
+def chosen_sections(claude_md):
+    """The CLAUDE.md text the pack carries: the named sections, or all of it."""
+    all_sections = sections(claude_md)
+    swarm = all_sections.get("Review swarm", "")
+    match = re.search(r"^Pack sections:\s*(.+)$", swarm, re.MULTILINE)
+    if not match:
+        return claude_md, None
+    names = [n.strip().strip("`") for n in match.group(1).split(",") if n.strip()]
+    missing = [n for n in names if n not in all_sections]
+    text = "\n".join(all_sections[n] for n in names if n in all_sections)
+    return text, missing
+
+
+def build(repo, base, branch, brief=None, context=CONTEXT, function=False):
+    commit = git(repo, "rev-parse", "--short", branch).strip()
+    stat = git(repo, "diff", "--stat", f"{base}..{branch}")
+    mode = ["--function-context"] if function else [f"-U{context}"]
+    diff = git(repo, "diff", *mode, f"{base}..{branch}")
+    claude, missing = chosen_sections(git(repo, "show", f"{branch}:CLAUDE.md"))
+    parts = [
+        "# Review pack\n",
+        f"- Repo: {os.path.basename(os.path.abspath(repo))}\n- Base: {base}\n"
+        f"- Branch: {branch}\n- Commit: {commit}\n",
+        "Facts only, written by `swarm-pack`. Open a repo file only when this pack is not "
+        "enough (a caller, a test helper, code outside the hunks).\n",
+        "## Changed files\n\n```\n" + stat + "```\n",
+        "## Diff\n\n```diff\n" + diff + "```\n",
+    ]
+    if brief:
+        parts.append(f"## Brief: {brief}\n\n" + git(repo, "show", f"{branch}:{brief}"))
+    parts.append("## CLAUDE.md" + (" (sections named in « Review swarm »)" if missing is not None
+                                   else "") + "\n\n" + claude)
+    return "\n".join(parts), missing or []
+
+
+def main(argv):
+    repo, brief, context, function, out, rest = ".", None, CONTEXT, False, None, []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--repo", "--brief", "--context", "--out") and i + 1 < len(argv):
+            value = argv[i + 1]
+            if a == "--repo":
+                repo = value
+            elif a == "--brief":
+                brief = value
+            elif a == "--out":
+                out = value
+            else:
+                if not value.isdigit():
+                    print("swarm-pack: --context takes a number of lines", file=sys.stderr)
+                    return 2
+                context = int(value)
+            i += 2
+        elif a == "--function":
+            function, i = True, i + 1
+        else:
+            rest.append(a)
+            i += 1
+    if len(rest) != 2 or not out:
+        print("usage: swarm-pack [--repo DIR] [--brief PATH] [--context N | --function] --out FILE "
+              "<base> <branch>", file=sys.stderr)
+        return 2
+    try:
+        text, missing = build(repo, *rest, brief=brief, context=context, function=function)
+    except (OSError, ValueError) as exc:
+        print(f"swarm-pack: {exc}", file=sys.stderr)
+        return 1
+    for name in missing:
+        print(f"swarm-pack: no « ## {name} » section in CLAUDE.md", file=sys.stderr)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+    size = len(text.encode())
+    print(f"{out}\t{size} bytes")
+    if size > LARGE:
+        print(f"swarm-pack: the pack is {size} bytes (over {LARGE}): consider splitting "
+              "the swarm by slice", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

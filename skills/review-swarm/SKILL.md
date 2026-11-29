@@ -30,11 +30,13 @@ Every reviewer reads **only** that worktree. Note the commit (`git -C "$wt" rev-
 
 Once the precondition's checks have run in it (they write caches), make it read-only: `chmod -R a-w "$wt"` (`review-swarm.md`, « Read-only, enforced »).
 
+The diff spans 10 files or more → write the review pack next to the worktree: `swarm-pack --brief <brief> --out "$wt.pack.md" <base> <branch>`, and note its size for the `summary` (`pack_bytes`). Smaller diffs: no pack (`review-swarm.md`, « Review pack »).
+
 ## 3. Launch
 
 Launch **all the reviewers in one message**, one Agent call each, so they run in parallel. Each prompt is self-contained (the reviewers don't see this session) and holds:
 
-- the worktree path, the base, the branch, the commit, the brief's path
+- the worktree path, the base, the branch, the commit, the brief's path; with a pack: « Start from the review pack <path>: open a repo file only when the pack is not enough (a caller, a test helper, code outside the hunks). »
 - its lens, copied from the roster, and: « Report only inside this lens. »
 - « Read-only: don't create, modify or delete any file, even a throwaway test, don't commit. To check a behaviour at run time, use a one-off `uv run python -c` / REPL against the code, never a file. Diff: `git -C <wt> diff <base>..HEAD`. »
 - « The checks already ran on this commit (<result>): don't re-run the full suite; run only the tests your lens needs. The worktree is read-only: run commands with `UV_NO_SYNC=1 PYTHONDONTWRITEBYTECODE=1`, `pytest -p no:cacheprovider`, `ruff --no-cache`; scratch files go outside it. »
