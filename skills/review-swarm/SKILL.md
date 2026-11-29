@@ -27,6 +27,8 @@ git worktree add --detach "$wt" <branch>
 
 Every reviewer reads **only** that worktree. Note the commit (`git -C "$wt" rev-parse --short HEAD`): findings refer to it.
 
+Once the precondition's checks have run in it (they write caches), make it read-only: `chmod -R a-w "$wt"` (`review-swarm.md`, « Read-only, enforced »).
+
 ## 3. Launch
 
 Launch **all the reviewers in one message**, one Agent call each, so they run in parallel. Each prompt is self-contained (the reviewers don't see this session) and holds:
@@ -34,7 +36,7 @@ Launch **all the reviewers in one message**, one Agent call each, so they run in
 - the worktree path, the base, the branch, the commit, the brief's path
 - its lens, copied from the roster, and: « Report only inside this lens. »
 - « Read-only: don't create, modify or delete any file, even a throwaway test, don't commit. To check a behaviour at run time, use a one-off `uv run python -c` / REPL against the code, never a file. Diff: `git -C <wt> diff <base>..HEAD`. »
-- « The checks already ran on this commit (<result>): don't re-run the full suite; run only the tests your lens needs. »
+- « The checks already ran on this commit (<result>): don't re-run the full suite; run only the tests your lens needs. The worktree is read-only: run commands with `UV_NO_SYNC=1 PYTHONDONTWRITEBYTECODE=1`, `pytest -p no:cacheprovider`, `ruff --no-cache`; scratch files go outside it. »
 - the project's `CLAUDE.md` path, and the files its lens needs (threat model, `openapi.json`, `testing.md`…)
 - the findings contract of `review-swarm.md`, copied verbatim, with: « At most ten findings, most severe first. No finding → `none`, and each point of your lens you checked in one line. »
 
@@ -47,7 +49,7 @@ When every reviewer has answered (a reviewer that failed or answered outside the
 1. Merge duplicates (same file, same cause); keep the list of reviewers per finding.
 2. For each blocking and should finding, read the cited code in the worktree and mark it `confirmed`, `rejected — <reason>` or `for the user — <the decision>`. Check `rejected` against the brief's « (user, date) » decisions: a decided point is not a finding.
 3. Stacked branches above this one: for **every** finding, low ones included, `git show <tip>:<path>` to say whether it is still there. A finding already fixed at the tip leaves the batch (first Hub swarm: a low finding sent to a fix worker had been fixed by a `/simplify` pass above).
-4. Count: reviewers, findings per severity before and after the check, duration, and the subagents' tokens if their results report them.
+4. Count, per reviewer: `raw`, `confirmed`, `known`, `unique`, `rejected` (definitions in `review-swarm.md`, « Records »), with its `subagent_tokens` and duration from its completion notice.
 
 ## 5. Report
 
@@ -76,5 +78,5 @@ Once the user has settled the findings:
 
 - the brief's `Status:` line gains `swarm-reviewed (<date>, <n> reviewers: <B> blocking, <S> should, <L> low; <x> fixed, <y> to Later)`
 - the findings moved to *Later* go into `docs/roadmap.md`, one line per feature, as the project already does for `test-auditor`'s low findings
-- the first three swarms of the project: tokens and duration in the session notes (`docs/sessions.md`, at the session's end)
-- `git worktree remove "$wt"`
+- append the records to `docs/swarms.jsonl`: one `review` line per reviewer, one `summary` line; then `swarm-stats --check` (exit 1 = fix the line) and `swarm-stats` for the report's cost line
+- `chmod -R u+w "$wt" && git worktree remove --force "$wt"

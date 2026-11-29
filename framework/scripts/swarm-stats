@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""swarm-stats: what each swarm cost and what each reviewer found, from docs/swarms.jsonl.
+
+Usage: swarm-stats [repo ...]          (default: the current directory)
+       swarm-stats --check [repo ...]  (validate the records only, exit 1 on an error)
+
+The lead of a review or fix swarm appends one JSON line per agent run, and one
+`summary` line per swarm (framework/review-swarm.md, « Records »). This script
+validates every line, then prints:
+
+- per swarm: agents, tokens, wall time, findings or units, conflicts
+- per reviewer lens, over the review swarms: runs, tokens, confirmed, new, unique,
+  tokens per unique finding, and a trim flag when its last three review runs found
+  nothing unique (the framework's rule; read the notes before dropping it)
+- per fix-swarm phase: tokens and agents
+
+Pure stdlib. A malformed line is an error, never skipped: a silent skip would
+make the yield look better than it is.
+"""
+import json
+import os
+import sys
+from collections import defaultdict
+
+COMMON = {"date": str, "swarm": str, "kind": str, "phase": str, "agent": str}
+AGENT_RUN = {"subagent": str, "tokens": int, "seconds": int}
+REVIEW = {"raw": int, "confirmed": int, "known": int, "unique": int, "rejected": int}
+FIX = {"unit": str, "outcome": str}
+SUMMARY = {"wall_seconds": int, "conflicts": int}
+KINDS = {"review": {"review", "summary"}, "fix": {"plan", "build", "audit", "summary"}}
+OUTCOMES = {"done", "kept", "dropped", "partial"}
+
+
+def check(record, where):
+    errors = []
+
+    def need(fields):
+        for name, kind in fields.items():
+            if name not in record:
+                errors.append(f"{where}: missing {name}")
+            elif not isinstance(record[name], kind) or isinstance(record[name], bool):
+                errors.append(f"{where}: {name} is not {kind.__name__}")
+
+    need(COMMON)
+    if errors:
+        return errors
+    if record["kind"] not in KINDS:
+        return [f"{where}: kind {record['kind']!r} is not review or fix"]
+    if record["phase"] not in KINDS[record["kind"]]:
+        return [f"{where}: phase {record['phase']!r} not allowed for {record['kind']}"]
+    if record["phase"] == "summary":
+        need(SUMMARY)
+        return errors
+    need(AGENT_RUN)
+    if record["phase"] == "review":
+        need(REVIEW)
+        if not errors:
+            r = record
+            if not (r["unique"] <= r["confirmed"] - r["known"] and r["known"] <= r["confirmed"]
+                    and r["confirmed"] + r["rejected"] <= r["raw"]):
+                errors.append(f"{where}: counts don't add up (unique ≤ confirmed − known, "
+                              "confirmed + rejected ≤ raw)")
+    elif record["phase"] in ("plan", "build"):
+        need(FIX)
+        if not errors and record["outcome"] not in OUTCOMES:
+            errors.append(f"{where}: outcome {record['outcome']!r} not in {sorted(OUTCOMES)}")
+    return errors
+
+
+def load(repo):
+    path = os.path.join(repo, "docs", "swarms.jsonl")
+    records, errors = [], []
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+    except FileNotFoundError:
+        return [], [f"{path}: no records"]
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        where = f"{path}:{number}"
+        try:
+            record = json.loads(line)
+        except ValueError as exc:
+            errors.append(f"{where}: not JSON ({exc.msg})")
+            continue
+        if not isinstance(record, dict):
+            errors.append(f"{where}: not an object")
+            continue
+        found = check(record, where)
+        errors.extend(found)
+        if not found:
+            record["_repo"] = os.path.basename(os.path.abspath(repo))
+            records.append(record)
+    return records, errors
+
+
+def minutes(seconds):
+    return f"{seconds / 60:.1f} min"
+
+
+def report(records):
+    out = []
+    swarms = defaultdict(list)
+    for r in records:
+        swarms[(r["_repo"], r["swarm"])].append(r)
+
+    out.append("## Swarms")
+    for (repo, swarm), rows in swarms.items():
+        runs = [r for r in rows if r["phase"] != "summary"]
+        summary = next((r for r in rows if r["phase"] == "summary"), None)
+        tokens = sum(r["tokens"] for r in runs)
+        kind = rows[0]["kind"]
+        wall = minutes(summary["wall_seconds"]) if summary else "wall not recorded"
+        line = f"- {repo} {swarm} ({kind}, {rows[0]['date']}): {len(runs)} agents, " \
+               f"{tokens / 1000:.0f}k tokens, {wall}"
+        if kind == "review":
+            reviews = [r for r in runs if r["phase"] == "review"]
+            line += f", {sum(r['confirmed'] for r in reviews)} confirmed " \
+                    f"({sum(r['unique'] for r in reviews)} unique) of {sum(r['raw'] for r in reviews)} raw"
+        else:
+            units = {r["unit"]: r["outcome"] for r in runs if r["phase"] in ("plan", "build")}
+            done = sum(1 for o in units.values() if o == "done")
+            line += f", {done}/{len(units)} units done"
+        if summary:
+            line += f", {summary['conflicts']} merge conflicts"
+        out.append(line)
+
+    reviews = sorted((r for r in records if r["phase"] == "review"), key=lambda r: r["date"])
+    if reviews:
+        out += ["", "## Reviewers", "",
+                "| Lens | Runs | Tokens | Confirmed | New | Unique | Tokens per unique | Trim? |",
+                "|---|---|---|---|---|---|---|---|"]
+        lenses = defaultdict(list)
+        for r in reviews:
+            lenses[(r["_repo"], r["agent"])].append(r)
+        for (repo, lens), rows in sorted(lenses.items()):
+            tokens = sum(r["tokens"] for r in rows)
+            confirmed = sum(r["confirmed"] for r in rows)
+            new = sum(r["confirmed"] - r["known"] for r in rows)
+            unique = sum(r["unique"] for r in rows)
+            per = f"{tokens / unique / 1000:.0f}k" if unique else "—"
+            last = rows[-3:]
+            trim = "yes, read its notes" if len(last) == 3 and all(r["unique"] == 0 for r in last) \
+                else f"no ({len(rows)} run{'s' if len(rows) > 1 else ''})"
+            out.append(f"| {repo}/{lens} | {len(rows)} | {tokens / 1000:.0f}k | {confirmed} | "
+                       f"{new} | {unique} | {per} | {trim} |")
+        notes = [f"- {r['_repo']}/{r['agent']} ({r['swarm']}): {r['note']}" for r in reviews
+                 if r.get("note")]
+        if notes:
+            out += ["", "Notes:"] + notes
+
+    fixes = [r for r in records if r["kind"] == "fix" and r["phase"] != "summary"]
+    if fixes:
+        out += ["", "## Fix swarm phases"]
+        phases = defaultdict(list)
+        for r in fixes:
+            phases[r["phase"]].append(r)
+        for phase in ("plan", "build", "audit"):
+            rows = phases.get(phase, [])
+            if rows:
+                out.append(f"- {phase}: {len(rows)} agent{'s' if len(rows) > 1 else ''}, "
+                           f"{sum(r['tokens'] for r in rows) / 1000:.0f}k tokens")
+    return "\n".join(out)
+
+
+def main(argv):
+    only_check = "--check" in argv
+    repos = [a for a in argv if a != "--check"] or ["."]
+    records, errors = [], []
+    for repo in repos:
+        found, bad = load(repo)
+        records += found
+        errors += bad
+    for error in errors:
+        print(f"swarm-stats: {error}", file=sys.stderr)
+    if errors:
+        return 1
+    if not only_check:
+        print(report(records))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
