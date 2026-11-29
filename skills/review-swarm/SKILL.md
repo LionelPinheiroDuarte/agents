@@ -13,8 +13,9 @@ Read `~/repos/github/agents/framework/review-swarm.md` first: it holds the rules
 1. The repo is the current working directory. Read its `CLAUDE.md`, section « Review swarm » (the roster); no section → the framework's default roster.
 2. **Base.** Given → use it. Not given → find the parent of a stacked branch: among the local branches not merged into `main`, those that are ancestors of the branch (`git merge-base --is-ancestor <b> <branch>`); the parent is the one with the most commits ahead of `main`. None → `main`. Say which base you chose and why.
 3. **Brief.** The `docs/features/<NN>*.md` whose number matches the branch name (`feat/11-…` → `11-*.md`); several or none → say so, the reviewers go without one.
-4. **Size.** `git diff --stat <base>..<branch>` and `git log --oneline <base>..<branch>`. Over ~3 000 changed lines, say it before launching: the swarm will be costly and shallow; propose splitting by slice.
-5. **Precondition.** The branch is checked locally (`proj-check` passed on its tip, recently in this session or now in the worktree). A failing check is fixed first: reviewing red code wastes the swarm.
+4. **Roster by diff.** `swarm-roster <base> <branch>`: launch the rows it marks `launch`, note the `skip` rows and their reason for the report and the `summary` record. It fails → launch every row and say why. The user asked for the whole roster → launch every row.
+5. **Size.** `git diff --stat <base>..<branch>` and `git log --oneline <base>..<branch>`. Over ~3 000 changed lines, say it before launching: the swarm will be costly and shallow; propose splitting by slice.
+6. **Precondition.** The branch is checked locally (`proj-check` passed on its tip, recently in this session or now in the worktree). A failing check is fixed first: reviewing red code wastes the swarm.
 
 ## 2. Isolation
 
@@ -55,7 +56,7 @@ When every reviewer has answered (a reviewer that failed or answered outside the
 
 ```
 ## Review swarm — <branch> (<commit>) vs <base> — <date>
-Reviewers: <n> (<names>) · <duration> · <tokens or "tokens not reported">
+Reviewers: <n> (<names>) · skipped: <names and why, or none> · <duration> · <tokens or "tokens not reported">
 
 | ID | Severity | Claim | Where | Found by | Check |
 |---|---|---|---|---|---|
@@ -78,5 +79,5 @@ Once the user has settled the findings:
 
 - the brief's `Status:` line gains `swarm-reviewed (<date>, <n> reviewers: <B> blocking, <S> should, <L> low; <x> fixed, <y> to Later)`
 - the findings moved to *Later* go into `docs/roadmap.md`, one line per feature, as the project already does for `test-auditor`'s low findings
-- append the records to `docs/swarms.jsonl`: one `review` line per reviewer, one `summary` line; then `swarm-stats --check` (exit 1 = fix the line) and `swarm-stats` for the report's cost line
+- append the records to `docs/swarms.jsonl`: one `review` line per reviewer, one `summary` line (with `skipped`: the rows `swarm-roster` skipped); then `swarm-stats --check` (exit 1 = fix the line) and `swarm-stats` for the report's cost line
 - `chmod -R u+w "$wt" && git worktree remove --force "$wt"
