@@ -60,6 +60,18 @@ Every reviewer answers in the same format, so the lead can merge without reading
 4. **Report** to the user, then settle with them: confirmed blocking findings are fixed on the branch before the land; should findings fixed or moved to the roadmap's *Later*; low findings moved to *Later* in one line per feature, or dropped. A fix that changes behaviour gets its RED test first; a fix that changes an assertion asks the user first (`testing.md`).
 5. **Record**, on the brief's `Status:` line: `swarm-reviewed (<date>, <reviewers>: <B> blocking, <S> should, <L> low; <n> fixed, <m> to Later)`. That line is what the `product-manager` reads.
 
+## Fix swarm
+
+Once a review is settled, its fixes can be a swarm too, run by the [`fix-swarm`](../skills/fix-swarm/SKILL.md) skill. It writes, so three things the review swarm did not need come in:
+
+- **Ownership**: the batch is split into units, and **every file belongs to one unit only**. Two agents never edit the same file; a shared test file is split by giving each unit a new test file.
+- **TDD inside each unit, parallel between units**: a behaviour unit is `test-writer` RED, then a GREEN worker who may not touch the tests; a test-only unit changes assertions only after the user approved them, quoted.
+- **One gate before the build**: the decisions of every unit are asked in one round, after a read-only plan wave. No worker waits on the user mid-run.
+
+Each unit works in its own worktree, on a local `swarm/<unit>` branch from the base; the lead merges them into the base in order, checks after each merge, then runs `test-auditor` on the whole range. Nothing is pushed before the integration: one CI run for the batch.
+
+Worth it from about four independent units. A batch of two or three, or units that chain, goes in sequence. To make a small review worth a swarm, the lead may add *Later* items of the same area that need no hand or eye of the user that day.
+
 ## Costs
 
 Each reviewer starts with an empty context and reads the branch: the swarm costs roughly as many tokens as its reviewers, in a fraction of the wall time. Measured, not guessed: the first three swarms of a project note their total tokens and duration in `docs/sessions.md`; then the roster is trimmed of a reviewer that found nothing confirmed three times in a row.

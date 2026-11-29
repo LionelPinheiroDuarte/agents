@@ -116,6 +116,7 @@ current session — so they keep the full context of the work in progress. Each 
 | Skill | What it does |
 |-------|--------------|
 | [`feature-brief`](./skills/feature-brief/SKILL.md) | Ideation interview for a feature, ending in a brief ready for visual design: every screen state, errors, motion, UX decisions |
+| [`fix-swarm`](./skills/fix-swarm/SKILL.md) | Applies a batch of settled items with several agents in parallel, one worktree and one set of files each, TDD inside each unit, then integrates their branches |
 | [`grill-me`](./skills/grill-me/SKILL.md) | Interviews you relentlessly about a plan until every branch of the design tree is resolved |
 | [`mentor`](./skills/mentor/SKILL.md) | Explains a code change like a senior mentor: what changed, how it works, why this approach, and the real alternatives |
 | [`metrics-plan`](./skills/metrics-plan/SKILL.md) | Goal-Question-Metric workshop for a project: goal, questions, metrics with exact definitions and data sources, ending in `docs/metrics.md` for the `metrics-analyst` agent |
