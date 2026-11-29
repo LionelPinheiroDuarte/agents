@@ -28,6 +28,7 @@ REVIEW = {"raw": int, "confirmed": int, "known": int, "unique": int, "rejected":
 FIX = {"unit": str, "outcome": str}
 SUMMARY = {"wall_seconds": int, "conflicts": int}
 OPTIONAL_LISTS = {"skipped"}
+OPTIONAL_INTS = {"pack_bytes"}
 KINDS = {"review": {"review", "summary"}, "fix": {"plan", "build", "audit", "summary"}}
 OUTCOMES = {"done", "kept", "dropped", "partial"}
 
@@ -51,6 +52,9 @@ def check(record, where):
         return [f"{where}: phase {record['phase']!r} not allowed for {record['kind']}"]
     if record["phase"] == "summary":
         need(SUMMARY)
+        for name in OPTIONAL_INTS & record.keys():
+            if not isinstance(record[name], int) or isinstance(record[name], bool):
+                errors.append(f"{where}: {name} is not int")
         for name in OPTIONAL_LISTS & record.keys():
             value = record[name]
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
@@ -129,6 +133,8 @@ def report(records):
             line += f", {done}/{len(units)} units done"
         if summary:
             line += f", {summary['conflicts']} merge conflicts"
+            if summary.get("pack_bytes"):
+                line += f", pack {summary['pack_bytes'] // 1000} KB"
             if summary.get("skipped"):
                 line += f", skipped: {', '.join(summary['skipped'])}"
         out.append(line)

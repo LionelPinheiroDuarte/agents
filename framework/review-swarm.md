@@ -37,6 +37,12 @@ A lens the diff gives nothing to costs a full context for an empty report (Hub: 
 - `swarm-roster` fails (no section, git error) → launch the whole roster and say why.
 - The user may ask for the whole roster on one branch: the lead then launches every row and notes it.
 
+### Review pack
+
+[`swarm-pack --brief <brief> --out <file> <base> <branch>`](./scripts/swarm-pack) writes one file of facts the reviewers start from: the header, the changed files, the diff with 10 lines of context (`--function` for whole functions, not on shell scripts), the brief and the `CLAUDE.md` sections the project names on a `Pack sections:` line of its « Review swarm » (else all of it). Everything comes from the reviewed commit (`git show <branch>:<path>`), never the working tree: a working tree ahead of the commit once told a reviewer a gap was already specified.
+
+**Optional, for large diffs only.** Measured on a 46-line Hub diff (2026-11-29): a 37 KB pack cost api 20k tokens against 22k without, and python 33k against 21k; reading the pack whole costs more than the few targeted reads a reviewer does on a small diff. The lead uses it when the diff spans 10 files or more, writes it next to the worktree (under `review-swarm/`, so `review-guard` protects it too), and records `pack_bytes` in the summary, so `swarm-stats` can tell whether it pays on large diffs.
+
 Default roster, for a project with no section:
 
 | Reviewer | Lens | When |
@@ -101,6 +107,7 @@ Every swarm leaves one JSON line per agent run, plus one `summary` line, in the 
 | `unit`, `outcome` | `plan`, `build` | `outcome`: `done`, `kept` (closed as is after the plan), `dropped` (declined at the gate), `partial` |
 | `wall_seconds`, `conflicts` | `summary` | wall time from launch to the last report (review) or from build to integration (fix); merge conflicts |
 | `skipped` | `summary`, optional | the roster rows `swarm-roster` skipped (review) |
+| `pack_bytes` | `summary`, optional | the size of the review pack, when one was used |
 | `note` | optional | one line the numbers can't say (« the only lens that saw L7 »): read before trimming a reviewer |
 
 ## Costs
