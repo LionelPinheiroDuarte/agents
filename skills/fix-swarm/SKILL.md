@@ -63,6 +63,6 @@ In the main working tree, on the base branch, in an order where each unit's prer
 ## 6. Close
 
 - the docs unit: briefs, roadmap (*Later* items done removed, new ones added), the brief's `swarm-reviewed` line when the batch came from a review swarm
-- the batch's costs (agents, tokens, wall time, merge conflicts) in the session notes, for the project's first three fix swarms
+- append the records to `docs/swarms.jsonl`: one line per agent run (`plan`, `build`, `audit`, with `unit` and `outcome`), one `summary` line (wall time from build to integration, conflicts); `swarm-stats --check`, then `swarm-stats` for the report
 - `git worktree remove` each worktree, `git branch -d swarm/<unit>` each branch
 - report: per unit, done or not, its commits; the integration's checks; the decisions taken at the gate

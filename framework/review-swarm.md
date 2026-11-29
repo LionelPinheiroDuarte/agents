@@ -72,9 +72,31 @@ Each unit works in its own worktree, on a local `swarm/<unit>` branch from the b
 
 Worth it from about four independent units. A batch of two or three, or units that chain, goes in sequence. To make a small review worth a swarm, the lead may add *Later* items of the same area that need no hand or eye of the user that day.
 
+## Read-only, enforced
+
+A reviewer told « read-only » can still write (first Hub swarm: a throwaway test in the worktree). Two layers make it a fact, not a request:
+
+- **On disk**: once the checks have run, the lead makes the review worktree read-only (`chmod -R a-w`). `git diff`, `uv run pytest -p no:cacheprovider`, `ruff --no-cache` still work; any write, Bash included, gets « Permission denied ». The lead gives write back (`chmod -R u+w`) only to remove the worktree.
+- **In Claude Code**: the [`review-guard`](../hooks/review-guard/README.md) hook refuses `Edit`, `Write` and `NotebookEdit` under `review-swarm/`, with a reason the agent can act on. Fix swarm worktrees (`fix-swarm/`) stay writable.
+
+## Records
+
+Every swarm leaves one JSON line per agent run, plus one `summary` line, in the project's `docs/swarms.jsonl` (committed with the session notes). [`swarm-stats`](./scripts/swarm-stats) validates them (a malformed line is an error, never skipped) and prints the cost per swarm and the yield per reviewer.
+
+| Field | On | Value |
+|---|---|---|
+| `date`, `swarm`, `kind`, `phase`, `agent` | every line | `swarm`: an id shared by the swarm's lines (`review-11`); `kind`: `review` or `fix`; `phase`: `review` / `plan` / `build` / `audit` / `summary`; `agent`: the lens or the unit's role |
+| `subagent`, `tokens`, `seconds` | agent runs | the agent type, and the `subagent_tokens` and duration its completion reports |
+| `raw`, `confirmed`, `known`, `unique`, `rejected` | `review` | `raw`: findings reported (not « none »); `confirmed`: kept after the lead's check, any severity; `known`: confirmed but already recorded (roadmap, an earlier review) or already fixed at the stack tip; `unique`: confirmed, not known, found by no other reviewer; `rejected`: by the lead's check |
+| `unit`, `outcome` | `plan`, `build` | `outcome`: `done`, `kept` (closed as is after the plan), `dropped` (declined at the gate), `partial` |
+| `wall_seconds`, `conflicts` | `summary` | wall time from launch to the last report (review) or from build to integration (fix); merge conflicts |
+| `note` | optional | one line the numbers can't say (« the only lens that saw L7 »): read before trimming a reviewer |
+
 ## Costs
 
-Each reviewer starts with an empty context and reads the branch: the swarm costs roughly as many tokens as its reviewers, in a fraction of the wall time. Measured, not guessed: the first three swarms of a project note their total tokens and duration in `docs/sessions.md`; then the roster is trimmed of a reviewer that found nothing confirmed three times in a row.
+Each reviewer starts with an empty context and reads the branch: the swarm costs roughly as many tokens as its reviewers, in a fraction of the wall time. Measured, not guessed: `swarm-stats` over `docs/swarms.jsonl`. A reviewer whose last three review runs found nothing **unique** is a trim candidate (`swarm-stats` flags it); its notes decide, since a lens can matter by its angle on a known finding (Hub's security lens on L7).
+
+The first comparison still to make: one review done by the lone `test-auditor` and the swarm on the same branch, to price the swarm against the sequential review it replaces.
 
 ## Later
 
