@@ -1,6 +1,6 @@
 ---
 name: feature-brief
-description: Ideation interview for one feature, ending in a brief ready for visual design (Claude Design) and implementation — flows, every screen state (empty, loading, each kind of error, edge cases), motion, UX decisions, copy, accessibility. Use when the user wants to think a feature through before building it, or types /feature-brief.
+description: Ideation interview for one feature, ending in a brief ready for the design step (Storybook stories) and implementation — flows, every screen state (empty, loading, each kind of error, edge cases), motion, UX decisions, copy, accessibility. Use when the user wants to think a feature through before building it, or types /feature-brief.
 argument-hint: "<feature name or one-line idea>"
 ---
 
@@ -15,7 +15,7 @@ First check the size (framework README, « The light loop »). A change inside a
 ## How to interview
 
 - One question at a time, each with your recommended answer and why (as in `grill-me`). Offer 2–4 options when the choice is open.
-- Before asking, look for the answer in the repo: existing screens, components, error handling, design tokens, `CLAUDE.md`, `docs/design-system.md`, earlier briefs in `docs/features/`. Reuse an existing pattern rather than inventing a new one, and say which.
+- Before asking, look for the answer in the repo: existing screens, components, error handling, design tokens, `CLAUDE.md`, the project's `docs/design/` (context, motion, decisions), its components and stories, earlier briefs in `docs/features/`. Reuse an existing pattern rather than inventing a new one, and say which.
 - Accept "skip" or "you decide": record your choice as a decision with its reason.
 - Mark every answer the user gives « (user, <date>) » in the brief, in the decisions table or on the line it decides: the review treats those as settled.
 - Group trivial questions; spend the questions on the cases that change the design.
@@ -47,7 +47,7 @@ Walk this matrix for each screen. Ask only the rows that apply.
 For each error, decide: **what the user sees** (banner, inline, full screen), **the words**, **the way out** (retry, alternative, contact), and whether the rest of the app stays usable. Distinguish errors the user can fix from errors they can't.
 
 ### 4. Motion
-For each animation: what moves, **why** (feedback, continuity between screens, drawing attention), duration and easing (or the existing token). What replaces it when the system's "reduce motion" setting is on. No animation without a reason.
+For each animation: what moves, **why** (feedback, continuity between screens, drawing attention), duration and easing (the project's `docs/design/motion.md`, or its token). What replaces it when the system's "reduce motion" setting is on. No animation without a reason.
 
 ### 5. UX decisions
 Every choice where a reasonable designer could go the other way: the options, the choice, the reason. Also the tone and voice of the copy (formal / informal address, wording of errors), and the language of the UI.
@@ -61,7 +61,7 @@ Write `docs/features/<NN>-<slug>.md` in the project (create the folder if needed
 
 The **Contract** section fixes what the tests rely on before any test exists: routes, the few `testID`s a role or label cannot replace, accessibility names of icon-only controls, and the build slices (screens built and tested together). The `test-writer` uses it instead of guessing.
 
-The **Design prompt** section must be self-contained: someone pasting it into Claude Design, with the design system files attached, gets every screen and every state of the matrix — not only the happy path.
+The **Stories** section lists one story per state of the states table that has something to show (one row per screen and state, not only the happy path), in the variants the target needs (themes, screen sizes): its name (`<Component or Screen>/<State>`), the brief reference, the components it uses (existing ones first), and the `motion.md` section it follows, if any. The design step writes exactly these stories; a non-empty « Motion » cell is what triggers the motion pass.
 
 The **Acceptance checklist** is derived from the states table: one checkable line per state, with its screen reference. It becomes the test list of the feature. Tag each line by where it is proven:
 

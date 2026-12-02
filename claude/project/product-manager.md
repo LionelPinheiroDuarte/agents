@@ -45,6 +45,7 @@ For a new project, or one with no `docs/roadmap.md`.
 3. Create from the templates, **only if they don't exist**: `CLAUDE.md`, `docs/roadmap.md`, `docs/sessions.md`. Fill what the repo tells you; leave `<placeholders>` for the rest. Never overwrite an existing file — propose changes in the report instead.
 4. In `docs/roadmap.md`: the phase, **Now** = the next step toward the current phase's exit criterion, **Next** = the following phases as concrete items for this stack (e.g. for phase 2 on an Expo app: "EAS preview build installed on the phone"), tagged and ordered per « Ordering features ».
 5. If the project has expensive runs (cloud builds, deploys, paid APIs), create `docs/preflight.md` with the project-specific checks the `preflight` skill should add (quotas, accounts, environments) and its « Costs » section, measured.
+6. If the project has a UI (app, site, dashboard, design system) and no `docs/design/` (`design/` for portfolio), the report's first next step is `/design-init`, run by the main session: it interviews the user, which this agent cannot do. A project without a UI gets nothing. vocab is not on the framework: never propose it there.
 
 ## Mode `start`
 
@@ -54,7 +55,7 @@ Read-only.
 2. Report:
    - the phase, and whether its exit criterion is met
    - **the one goal** for this session: *Now* from the roadmap, unless something blocks it (unmerged work, an item in *Waiting on* that has been resolved, a bypassed pipeline) — then that comes first
-   - where *Now* is in the feature loop: if it is a feature with no brief in `docs/features/`, the goal is the brief (`/feature-brief`), not the code; if the brief is not reviewed, the goal is the review
+   - where *Now* is in the feature loop: if it is a feature with no brief in `docs/features/`, the goal is the brief (`/feature-brief`), not the code; if the brief is not reviewed, the goal is the review; if it is reviewed but not `designed` and has a « Stories » table, the goal is the design step (framework `design.md`), preceded by `/design-init` (or `/design-init storybook`) when the project lacks `docs/design/` or the Storybook its stories need
    - **which loop**: full, or light for a change inside an existing feature (the four questions of the framework README, « The light loop »); say which question decided it
    - **the review swarm**: a full-loop brief whose `Status:` says `built` but not `swarm-reviewed` (and not exempt: built before 2026-11-29, `review-swarm.md` « When ») → its branch goes through `/review-swarm <branch> <parent>` before anything else on it and before its land; give the exact command, the parent branch for a stacked one, and the roster from the project's `CLAUDE.md` (« Review swarm »; none → say the default roster will be used, and propose the project's section under **Decisions for you**)
    - **the delivery window**: OTA open (`main` matches the last build) or closed (a native change is on `main`, or a batch is in progress) — from `proj-status`, the project's update command in dry run, or `eas fingerprint:compare`. Closed → the goal continues the native batch or builds it, never an `[ota]` item

@@ -2,7 +2,7 @@
 
 How I build a project with Claude Code.
 
-The [`product-manager`](../claude/project/product-manager.md) agent applies this framework; the [`feature-brief`](../skills/feature-brief/SKILL.md) skill and the [`ux-reviewer`](../claude/frontend/ux-reviewer.md) agent prepare each feature; the [`test-writer`](../claude/testing/test-writer.md) and [`test-auditor`](../claude/testing/test-auditor.md) agents keep the tests honest ([`testing.md`](./testing.md)); the [`review-swarm`](../skills/review-swarm/SKILL.md) skill reviews a built branch with several agents in parallel ([`review-swarm.md`](./review-swarm.md)); the [`preflight`](../skills/preflight/SKILL.md) skill guards the expensive runs.
+The [`product-manager`](../claude/project/product-manager.md) agent applies this framework; the [`feature-brief`](../skills/feature-brief/SKILL.md) skill and the [`ux-reviewer`](../claude/frontend/ux-reviewer.md) agent prepare each feature; the [`design-init`](../skills/design-init/SKILL.md) skill sets up a project's design context and Storybook for the design step ([`design.md`](./design.md)); the [`test-writer`](../claude/testing/test-writer.md) and [`test-auditor`](../claude/testing/test-auditor.md) agents keep the tests honest ([`testing.md`](./testing.md)); the [`review-swarm`](../skills/review-swarm/SKILL.md) skill reviews a built branch with several agents in parallel ([`review-swarm.md`](./review-swarm.md)); the [`preflight`](../skills/preflight/SKILL.md) skill guards the expensive runs.
 
 ## 1. Build order: walking skeleton first
 
@@ -31,9 +31,9 @@ Rules:
 
 Each feature goes through the same loop. The brief is written before any code, so error states, motion and UX choices are designed, not discovered while coding.
 
-1. **Brief** — `/feature-brief <idea>`: interview, then `docs/features/<NN>-<slug>.md` (flows, states of every screen, motion, UX decisions, accessibility, design prompt, acceptance checklist). The brief's copy is asserted literally by the tests: write it with the app's typography (apostrophes, quotes, spaces) and check negative assertions against it (a « no Restore button » test must not match a benefit that says « to restore »).
+1. **Brief** — `/feature-brief <idea>`: interview, then `docs/features/<NN>-<slug>.md` (flows, states of every screen, motion, UX decisions, accessibility, the stories to design, acceptance checklist). The brief's copy is asserted literally by the tests: write it with the app's typography (apostrophes, quotes, spaces) and check negative assertions against it (a « no Restore button » test must not match a benefit that says « to restore »).
 2. **Review** — `ux-reviewer` agent on the brief (it does not reopen the user's « (user, date) » decisions); Claude settles what the repo answers and asks the user only what stays open (`feature-brief`, « After the review »); update the brief
-3. **Design** — paste the brief's design prompt into Claude Design with the design system; store the mock-ups (or their link) next to the brief, status `designed`. Skipped when the design system's mock-ups already cover the screens: the brief says so and settles the deltas in text
+3. **Design** — on the feature branch, one Storybook story per row of the brief's « Stories » table, with the real components and no logic (the story is the mock-up); an Impeccable pass for structure, an Emil pass for the rows with motion, the stories' accessibility tests; the user validates in Storybook, the settled choices go to `docs/design/decisions.md`, status `designed`, a `design(...)` commit before the first RED. Context in the project's `docs/design/` (`/design-init` creates it). Skipped when the existing stories already cover the screens: the brief says so and settles the deltas in text. Details: [`design.md`](./design.md)
 4. **Build** — one branch, TDD per [`testing.md`](./testing.md), one slice (a screen or a group of screens) at a time: the `test-writer` agent writes the slice's RED tests from the acceptance checklist and the brief's Contract, the session writes its GREEN without touching them, then the next slice; then REFACTOR (`/simplify` on the branch diff); before the merge to `main`, `scripts/check-tdd-commits.sh`, then the review swarm (`/review-swarm <branch> [parent]`, [`review-swarm.md`](./review-swarm.md)): the project's reviewers in parallel, `test-auditor` among them; its findings settled with the user, the brief's status gains `swarm-reviewed`
 5. **Verify** — on the real target (phone, browsers, terminal…), status `built`: the project's end-to-end command runs **every** flow (the new feature's `[e2e]` rows, and the earlier features as a regression check), then Claude walks the `[manual]` rows. The flows cover what the test runner cannot see: keyboard open, large text, navigation bar variants, slow network; the user judges only what needs a hand or an eye (gesture feel, sound). A flow is checked once to fail when its row breaks (undo the fix, run it, restore)
 
@@ -78,7 +78,7 @@ Rules:
 
 Costs are measured, not guessed: `docs/preflight.md` keeps a « Costs » section (median CI run per workflow and runs per landing, the account's CI minutes this month from `ci-minutes`, build queue + build, store processing, e2e run, manual pass), each with its date and the command that measured it. The `product-manager` refreshes it when it is older than a month.
 
-A design system shared by all features (`docs/design-system.md` or tokens) is set up once, before the first feature: briefs reuse its patterns instead of inventing new ones.
+A design system shared by all features (tokens, components) is set up once, before the first feature: briefs reuse its patterns instead of inventing new ones. A project with a UI gets its `docs/design/` (`/design-init`) at the same time; its Storybook comes with the first brief that touches one of its own components.
 
 ## 2. Sessions
 
@@ -111,7 +111,7 @@ Generic scripts, in [`scripts/`](./scripts/), linked into `~/.local/bin`:
 | Script | What it does |
 |---|---|
 | `proj-status` | One screen to start a session: git state, branches not merged, recent CI runs, the roadmap's *Now* section and the last section of `sessions.md`, so the session starts without reading either file. A project adds its own lines with an executable `.proj-status` (build quota, deploy state…) |
-| `proj-check [--related]` | Types, lint, tests for the detected stack (Node, Go, Python, Terraform, shell), **silent when they pass**: one summary line, or the tail of each failing step. `--related` runs only the tests of changed files (TDD loop). A `.proj-check` file replaces detection. A mypy step failing with `Module "x" has no attribute "y"` (a stale incremental cache) is run once more with `--no-incremental` and says so |
+| `proj-check [--related]` | Types, lint, tests for the detected stack (Node, Go, Python, Terraform, shell), **silent when they pass**: one summary line, or the tail of each failing step. `--related` runs only the tests of changed files (TDD loop). A `.proj-check` file replaces detection. A mypy step failing with `Module "x" has no attribute "y"` (a stale incremental cache) is run once more with `--no-incremental` and says so. After the summary, `design:` warnings for a design setup left incomplete ([`design.md`](./design.md)): no root `PRODUCT.md` link, design plugins not enabled, a Storybook without its local MCP server |
 | `claude-usage report [--project .]` | Ranks the command combinations Claude keeps running, per project and across projects, from a persistent history (`collect` copies transcripts before Claude Code deletes them after 30 days) |
 | `tag-release [vX.Y.Z "message"]` | No argument: what reached the default branch since the last tag (merges, feat, fix, breaking). With a version: checks (default branch, synced, CI green on HEAD, above the last tag), runs the project's executable `.tag-release` with the version (writes it into the manifest), commits that as `chore(release)`, annotated tag, push. Never builds |
 | `ci-wait [--timeout S] [branch]` | Waits for every CI run on the commit `origin/<branch>` points to (not the branch's latest run, often the previous commit's right after a push), then one line: success (exit 0), each failed run with its link (1), or timeout / no run (2). Bounded, 900 s by default, so a forgotten wait cannot outlive its session. Run it in the background and act on its line |
@@ -127,4 +127,4 @@ Rules:
 
 ## Templates
 
-[`templates/`](./templates/) holds the starting files for phase 0 (`CLAUDE.md`, `roadmap.md`, `sessions.md`), the feature brief (`feature-brief.md`) and the change note of the light loop (`feature-change.md`).
+[`templates/`](./templates/) holds the starting files for phase 0 (`CLAUDE.md`, `roadmap.md`, `sessions.md`), the feature brief (`feature-brief.md`), the change note of the light loop (`feature-change.md`) and the design folder of a project (`design/`, see [`design.md`](./design.md)).
