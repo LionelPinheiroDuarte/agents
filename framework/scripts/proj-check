@@ -12,6 +12,10 @@
 # A mypy step that fails with `Module "x" has no attribute "y"` is run once more with
 # --no-incremental: mypy's incremental cache reports that error falsely after some edits.
 # The step passes only if the fresh run passes, and the summary says it was retried.
+#
+# Design warnings (framework/design.md), printed after the summary, never a failure:
+# a design folder without its root PRODUCT.md link or without the design plugins
+# enabled locally, and a .storybook/ without the local `storybook` MCP server.
 
 set -uo pipefail
 
@@ -99,6 +103,27 @@ fill() {
   echo "$c"
 }
 
+# Design setup, checked before the steps so a failing step does not hide it.
+design_warnings=()
+design_dir=""
+for d in docs/design design; do [ -f "$d/README.md" ] && { design_dir=$d; break; }; done
+if [ -n "$design_dir" ]; then
+  [ -L PRODUCT.md ] || [ -f PRODUCT.md ] \
+    || design_warnings+=("no PRODUCT.md at the root (ln -s $design_dir/context.md PRODUCT.md, /design-init step 7)")
+  for p in impeccable@impeccable emil@emilkowalski; do
+    grep -qs "\"$p\": *true" .claude/settings.local.json \
+      || design_warnings+=("plugin $p not enabled here (claude plugin enable $p -s local)")
+  done
+fi
+if [ -d .storybook ]; then
+  python3 -c 'import json,os,sys; c=json.load(open(os.path.expanduser("~/.claude.json"))); sys.exit(0 if "storybook" in c.get("projects",{}).get(sys.argv[1],{}).get("mcpServers",{}) else 1)' "$root" 2>/dev/null \
+    || design_warnings+=("Storybook without the local MCP server (claude mcp add -s local --transport http storybook http://localhost:<port>/mcp)")
+fi
+print_design_warnings() {
+  local w
+  for w in "${design_warnings[@]}"; do echo "design: $w"; done
+}
+
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 ok=0
@@ -132,7 +157,9 @@ done
 summary=$(IFS=,; echo "${timings[*]}" | sed 's/,/, /g')
 if [ ${#failed[@]} -eq 0 ]; then
   echo "check: ok ($summary)"
+  print_design_warnings
 else
   echo "check: FAILED ${failed[*]} — $ok/${#names[@]} ok ($summary)"
+  print_design_warnings
   exit 1
 fi
