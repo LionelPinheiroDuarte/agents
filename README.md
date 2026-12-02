@@ -50,7 +50,7 @@ Feature briefs and web quality.
 | Agent | What it does |
 |-------|--------------|
 | [`opquast-auditor`](./claude/frontend/opquast-auditor.md) | Audits a web project against the Opquast quality reference (v5, 245 rules) |
-| [`ux-reviewer`](./claude/frontend/ux-reviewer.md) | Reviews a feature brief before design: missing states, vague errors, unjustified motion, accessibility |
+| [`ux-reviewer`](./claude/frontend/ux-reviewer.md) | Reviews a feature brief before design: missing states, vague errors, unjustified motion, accessibility, a story for every state |
 
 ### Mobile — `claude/mobile/`
 
@@ -115,7 +115,8 @@ current session — so they keep the full context of the work in progress. Each 
 
 | Skill | What it does |
 |-------|--------------|
-| [`feature-brief`](./skills/feature-brief/SKILL.md) | Ideation interview for a feature, ending in a brief ready for visual design: every screen state, errors, motion, UX decisions |
+| [`design-init`](./skills/design-init/SKILL.md) | Sets up a project's design context (`docs/design/`, Impeccable and Emil plugins enabled per project) and, on demand, its Storybook with the MCP server, picked by stack |
+| [`feature-brief`](./skills/feature-brief/SKILL.md) | Ideation interview for a feature, ending in a brief ready for the design step: every screen state, errors, motion, UX decisions, the stories to design |
 | [`fix-swarm`](./skills/fix-swarm/SKILL.md) | Applies a batch of settled items with several agents in parallel, one worktree and one set of files each, TDD inside each unit, then integrates their branches |
 | [`grill-me`](./skills/grill-me/SKILL.md) | Interviews you relentlessly about a plan until every branch of the design tree is resolved |
 | [`mentor`](./skills/mentor/SKILL.md) | Explains a code change like a senior mentor: what changed, how it works, why this approach, and the real alternatives |

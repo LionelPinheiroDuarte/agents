@@ -21,6 +21,8 @@ Ordered by value and delivery cost (framework README, « Order of the features �
 3. **Lens exclusions**: each lens says what is not its own (« the HTTP contract is api's; security is security's »), to cut the triple reports seen on Hub (python, fastapi and api all found A and D). Overlap stays on purpose where it reassures (security). Measure: `known` + duplicates per swarm, and `unique` must not drop. — `[docs]` · `manual` — after: Now
 4. **Model per role**: a light model for the mechanical lenses (`test-auditor` already runs on haiku), a strong one for judgement (security, the lead). Measure: tokens and cost per swarm, and confirmed findings per lens against its earlier runs. — `[docs]` · `manual` — after: 1, 2, 3 (change one variable at a time)
 
+5. **Design workflow, first full run** ([`framework/design.md`](../framework/design.md), built 2026-12-02): `/design-init` on design-system (context only), then design-system v1.x « motion tokens » as the first feature through the new step 3, with its Storybook (html-vite) and MCP. Retro in `docs/sessions.md`, adjustments before hub, portfolio and BaPix. Measure: questions asked by `/design-init`, Impeccable and Emil findings kept vs dropped, time from `reviewed` to `designed`. — `[docs]` · `manual`
+
 ## Later
 
 - A **challenge round**: each confirmed blocking finding sent to a second reviewer whose only job is to refute it, before the lead checks it. Worth it only if `swarm-stats` shows the lead rejecting many findings (first Hub swarm: 2 rejected of 14).
