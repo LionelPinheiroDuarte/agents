@@ -41,7 +41,7 @@ The framework: `~/repos/github/agents/framework/README.md`.
 **A feature**
 1. `/feature-brief` → `docs/features/<NN>-<slug>.md` (every state of every view, errors, motion, decisions)
 2. `ux-reviewer` agent on the brief; blocking questions answered
-3. Design: the brief's design prompt in Claude Design, mock-ups stored next to the brief
+3. Design: one Storybook story per row of the brief's « Stories » table, Impeccable and Emil passes, validated by the user (`~/repos/github/agents/framework/design.md`)
 4. `test-writer` agent → RED commit; GREEN in session; REFACTOR
 5. `test-auditor` agent + `check-tdd-commits.sh main..HEAD` before the merge
 6. The brief's acceptance checklist on the real target
@@ -120,7 +120,7 @@ Full rules: `~/repos/github/agents/framework/testing.md`.
 ## Design system
 
 <!-- Delete for a project without UI. -->
-<Path to tokens / design-system doc. Briefs reuse its patterns: banners, toasts, undo, dialogs, empty states.>
+Design: read `docs/design/README.md` before any visual work (`/design-init` creates it); workflow in `~/repos/github/agents/framework/design.md`. <Path to tokens.> Briefs reuse its patterns: banners, toasts, undo, dialogs, empty states.
 
 ## Pitfalls
 
@@ -134,7 +134,8 @@ Full rules: `~/repos/github/agents/framework/testing.md`.
 |---|---|
 | `docs/roadmap.md` | Now / Next / Later, decisions waiting on someone |
 | `docs/sessions.md` | one short section per session: done, pitfalls, left |
-| `docs/features/` | feature briefs and their mock-ups |
+| `docs/features/` | feature briefs |
+| `docs/design/` | design context, motion rules, design decisions |
 | `docs/preflight.md` | project checks before expensive runs |
 | <`docs/…`> | <…> |
 

@@ -1,7 +1,7 @@
 # <NN> — <Feature name>
 
 Status: draft | reviewed | designed | built
-Mock-ups: <path or link, once designed>
+Stories: <Storybook path of the stories, once designed>
 
 ## Intent
 
@@ -45,9 +45,14 @@ Voice: <formal / informal address, tone of errors>
 
 - <the checks that fit the target: labels, contrast, text scaling, colour-independent cues, touch targets / keyboard navigation / `NO_COLOR` / error bodies…>
 
-## Design prompt
+## Stories
 
-> <Self-contained prompt for Claude Design: the feature in two sentences, the design system to use, then every screen [N.M] with each of its states from the table above, the motion to show, and the variants the target needs (themes, screen sizes).>
+The design step writes one story per row, with the real components and no logic. Variants the target needs: <light/dark, phone sizes…>.
+
+| Story | Brief state | Components | Motion |
+|---|---|---|---|
+| <Screen>/<State> | [N.1] empty, first use | <existing components first> | — |
+| <Screen>/<State> | [N.1] loading | <…> | <`motion.md` section> |
 
 ## Contract
 
