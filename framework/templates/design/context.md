@@ -33,7 +33,7 @@
 
 - **Tokens**: <design-system vX.Y, vendored in `<path>` / the app's theme `<path>`>. Linked, never copied here.
 - **Voice**: <formal / informal address, tone of errors, UI language>
-- **Don'ts**: <what the identity rules out>
+- **Not recommended, only after confirmation**: <what the identity avoids; the user can still confirm an exception, recorded in `decisions.md`>
 - **Project deltas**: <what differs from the shared design system, e.g. a denser spacing scale; scales are never mixed>
 
 ## Evidence on Hand

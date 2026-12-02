@@ -43,10 +43,10 @@ Two modes:
    They load in the next session opened in this repo. Tell the user so, because this session does not have them.
 3. **`context.md`**: start from the template, which follows Impeccable's `PRODUCT.md` format (keep its headings and the `impeccable:product-schema` comment).
    - Fill what the repo answers, with the source.
-   - Ask the rest **one question at a time**, each with a recommendation, as in `grill-me`. Ask about users, purpose, positioning, voice, don'ts and project deltas.
+   - Ask the rest **one question at a time**, each with a recommendation, as in `grill-me`. Ask about users, purpose, positioning, voice, what is not recommended (only after confirmation, never « forbidden »: the user's wording, 2026-12-02) and project deltas.
    - Tokens are **linked** (path + version), never copied.
 4. **`motion.md`**: start from the template.
-   - Ask when the project animates and when it never does. Use Emil's view: frequent and keyboard actions are not animated, and motion is feedback, continuity or attention, never decoration.
+   - Ask when the project animates and what is not recommended. Use Emil's view: frequent and keyboard actions are not animated, and motion is feedback, continuity or attention, not decoration.
    - Values: the existing tokens, or values marked « to tokenise ».
    - React Native: fill « Limits of the preview ».
 5. **`decisions.md`**: the template. Seed it with the visual decisions already recorded elsewhere (earlier briefs, the README), each with its source.

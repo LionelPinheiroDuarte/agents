@@ -5,7 +5,7 @@ Emil's skills apply these rules. Each feature brief's « Motion » table points 
 ## When to animate
 
 - **Animate**: <feedback on an action, continuity between two states, drawing attention to one change>
-- **Never**: <actions repeated often or from the keyboard, anything that delays the user>
+- **Not recommended, only after confirmation**: <actions repeated often or from the keyboard, anything that delays the user>
 
 ## Values
 
